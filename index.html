@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte de Noël de Joseph</title>
+<meta name="claude:search" content="Carte de vœux virtuelle sous forme de mini-jeu rétro en pixel art. On déplace un personnage pour attraper des cadeaux et des manettes en évitant brocolis, devoirs et chaussettes moches ; atteindre le score débloque le message de la carte avec des confettis. Style console portable rétro, arcade, jeu de type catcher.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#14123a;--bg2:#221d5c;--ink:#fff;--acc:#ffd166;--red:#e63946;--shell:#e63946;--shell2:#b81f2d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at top,var(--bg2),var(--bg) 70%);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.px{font-family:"Press Start 2P",monospace;font-weight:400}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{text-align:center;padding:22px 16px 6px}
+header h1{font-size:clamp(16px,4.6vw,26px);line-height:1.4;margin:0;color:var(--acc);text-shadow:3px 3px 0 var(--red)}
+header p{margin:8px 0 0;opacity:.85;font-size:15px}
+.console{max-width:440px;margin:14px auto 0;padding:18px 18px 22px;background:linear-gradient(var(--shell),var(--shell2));border-radius:22px 22px 56px 22px;box-shadow:0 14px 0 #7d1420,0 26px 50px #0008;margin-inline:auto}
+.screen-wrap{background:#2b2b3d;padding:12px;border-radius:10px 10px 30px 10px;box-shadow:inset 0 4px 10px #0009}
+.screen{position:relative;aspect-ratio:3/4;border-radius:4px;overflow:hidden;background:#0d0b2b}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+.overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;gap:12px;background:#0d0b2bd9}
+.overlay.on{display:flex}
+.overlay h2{margin:0;font-size:clamp(14px,4.5vw,20px);line-height:1.5;color:var(--acc)}
+.overlay p{margin:0;font-size:15px}
+.btn{font-family:"Press Start 2P",monospace;font-size:11px;line-height:1.5;padding:12px 14px;min-height:44px;border:0;border-radius:6px;background:var(--acc);color:#1d1d2b;box-shadow:0 4px 0 #b8892a}
+.btn.alt{background:#fff;box-shadow:0 4px 0 #999}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b8892a}
+.card{background:#fff;color:#1d1d2b;border-radius:10px;padding:16px;max-width:320px;box-shadow:0 6px 0 var(--red)}
+.card .ach{font-family:"Press Start 2P",monospace;font-size:9px;color:var(--red);margin-bottom:8px}
+.card h2{color:#1d1d2b;font-size:clamp(13px,4vw,17px)}
+.card .msg{margin:10px 0;font-size:15px}
+.card .sig{font-weight:900}
+.stats{font-family:"Press Start 2P",monospace;font-size:8px;line-height:2;color:#555;margin-top:8px}
+.bsod{background:#0a5bd6;align-items:flex-start;text-align:left;justify-content:center;gap:14px;padding:22px}
+.bsod .sad{font-size:64px;line-height:1;font-weight:400}
+.bsod .px{font-size:10px;line-height:1.8;margin:0}
+.bsod .code{font-size:13px;opacity:.9}
+.bsod .joke{color:var(--acc);font-size:11px;visibility:hidden}
+.bsod.glitch{animation:gl .12s steps(2) infinite}
+@keyframes gl{0%{transform:translate(0);filter:hue-rotate(0)}25%{transform:translate(-6px,2px);filter:hue-rotate(90deg)}50%{transform:translate(5px,-3px);clip-path:inset(10% 0 30% 0)}75%{transform:translate(-3px,4px);filter:invert(1)}100%{transform:translate(0);clip-path:none}}
+.card.in{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.2) rotate(-8deg);opacity:0}70%{transform:scale(1.08) rotate(2deg)}100%{transform:none;opacity:1}}
+.brand{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:#ffd9dc}
+.brand span{font-family:"Press Start 2P",monospace;font-size:10px}
+.pads{display:flex;gap:10px}
+.pads b{width:30px;height:30px;border-radius:50%;background:#1d1d2b;box-shadow:inset 0 -4px 0 #000}
+.pads b:last-child{background:var(--acc)}
+</style>
+<header>
+<h1>Joseph<br>Attrape-Cadeaux</h1>
+<p>Fais <span id="goal">400</span> points pour débloquer ta carte de Noël.</p>
+</header>
+
+<div class="console">
+ <div class="screen-wrap">
+  <div class="screen" id="screen">
+   <canvas id="cv" width="240" height="320" aria-label="Zone de jeu"></canvas>
+   <div class="overlay" id="ovOver">
+    <h2>GAME OVER</h2>
+    <p id="overTxt">Les brocolis ont gagné cette manche…</p>
+    <button class="btn" id="coin">Insérer une pièce</button>
+    <button class="btn alt" id="restart">Recommencer</button>
+   </div>
+   <div class="overlay bsod" id="ovBug">
+    <div class="sad">:(</div>
+    <p class="px">JOSEPH.EXE A RENCONTRÉ UN PROBLÈME ET DOIT REDÉMARRER.</p>
+    <p class="code" id="bugCode">Code d'arrêt : TROP_DE_CADEAUX_DETECTES (0xN0E1)</p>
+    <p class="code" id="bugPct">Collecte des infos d'erreur : 0 %</p>
+    <p class="joke px" id="bugJoke">MAIS NON, C'ÉTAIT UNE BLAGUE !</p>
+   </div>
+   <div class="overlay" id="ovWin">
+    <div class="card">
+     <div class="ach">★ SUCCÈS DÉBLOQUÉ ★</div>
+     <h2 id="cTitle"></h2>
+     <p class="msg" id="cMsg"></p>
+     <p class="sig" id="cSig"></p>
+     <div class="stats" id="cStats"></div>
+    </div>
+    <button class="btn" id="again">Rejouer</button>
+   </div>
+  </div>
+ </div>
+ <div class="brand"><span>JOSEPH BOY</span><div class="pads"><b></b><b></b></div></div>
+</div>
+<p style="text-align:center;font-size:14px;opacity:.75;padding:18px 16px 30px;margin:0">Glisse le doigt sur l'écran, ou utilise les flèches du clavier.</p>
+
+<script>
+{
+/* ====== À PERSONNALISER ====== */
+const CFG={
+ prenom:"Joseph",
+ titre:"Joyeux Noël Joseph !",
+ message:"11 ans et déjà niveau légendaire. Que ton Noël soit rempli de manettes, de cadeaux… et de zéro devoir !",
+ signature:"Bisous de toute la famille",
+ objectif:400
+};
+/* ============================= */
+
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=240,H=320;
+const $=i=>document.getElementById(i);
+$('goal').textContent=CFG.objectif;
+
+const PAL={R:'#e63946',Y:'#ffd166',K:'#1d1d2b',S:'#f4c7a1',M:'#a0522d',B:'#3a86ff',N:'#264653',D:'#111',W:'#ffffff',G:'#57cc99',g:'#2a9d8f',L:'#8bc34a',P:'#ff70a6',O:'#ff9f1c',E:'#9aa0b5'};
+const SP={
+ joseph:["....RRRR....","...RRRRRRRR.","...KKKKKK...","...SSSSSS...","...SKSSKS...","...SSSSSS...","....SMMS....","..BBBBBBBB..",".SBBBBBBBBS.",".SBBBBBBBBS.","...BBBBBB...","...NN..NN...","...NN..NN...","..DDD..DDD.."],
+ gift:["...Y..Y...","....YY....","RRRRYYRRRR","RRRRYYRRRR","YYYYYYYYYY","RRRRYYRRRR","RRRRYYRRRR","RRRRYYRRRR"],
+ pad:["..KKKKKK..",".KKKKKKKK.","KKWKKKKRKK","KWWWKKRKBK","KKWKKKKGKK",".KK....KK."],
+ broc:["..GG.gG...",".GgGGGgG..","GGGgGGGGg.",".GGGGgGG..","...LLL....","...LLL....","...LLL...."],
+ hw:["WWWWWWWW","WKKKKKKW","WWWWWWWW","WKKKKWWW","WWWWWWWW","WRRWRRWW","WWRRWWWW","WWWWWWWW"],
+ sock:["..PPPP..","..OOOO..","..PPPP..","..OOOO..","..PPPPPP","..OOOOOO","..PPPPPP"],
+ star:["....Y....","...YYY...","YYYYYYYYY",".YYYYYYY.","..YYYYY..",".YY...YY."],
+ heart:[".RR.RR.","RRRRRRR","RRRRRRR",".RRRRR.","..RRR..","...R..."]
+};
+function spr(n,px,py,s=2){const a=SP[n];for(let j=0;j<a.length;j++)for(let i=0;i<a[j].length;i++){const c=a[j][i];if(c!=='.'){x.fillStyle=PAL[c];x.fillRect(px+i*s,py+j*s,s,s)}}}
+const sw=(n,s=2)=>SP[n][0].length*s, sh=(n,s=2)=>SP[n].length*s;
+
+const TYPES=[
+ {k:'gift',w:40,pts:10,say:['+10','Cadeau !','Trop bien !']},
+ {k:'pad',w:12,pts:25,say:['+25 MANETTE !','GG !','LEGENDAIRE']},
+ {k:'star',w:4,turbo:1,say:['TURBO x2 !']},
+ {k:'broc',w:16,hurt:1,say:['BEURK, BROCOLI !','Pas les légumes !']},
+ {k:'hw',w:16,hurt:1,say:['DES DEVOIRS ?!','Pendant les vacances ?!']},
+ {k:'sock',w:12,pts:-5,say:['-5 ENCORE DES CHAUSSETTES','Chaussettes moches…']}
+];
+const TOT=TYPES.reduce((a,t)=>a+t.w,0);
+function pick(){let r=Math.random()*TOT;for(const t of TYPES){if((r-=t.w)<0)return t}return TYPES[0]}
+
+let st,phase='title',keys={},snow=[...Array(40)].map(()=>({x:Math.random()*W,y:Math.random()*H,v:10+Math.random()*20,s:Math.random()<.3?2:1})),confetti=[],coins=0;
+function reset(keepScore){st={px:W/2-12,tx:W/2-12,score:keepScore?st.score:0,lives:3,items:[],pops:[],t:keepScore?st.t:0,spawn:0,turbo:0,shake:0,gifts:keepScore?st.gifts:0,dodged:keepScore?st.dodged:0}}
+reset();
+
+/* audio */
+let ac;function beep(f,d=.08,type='square',v=.05){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);const n=ac.currentTime;g.gain.exponentialRampToValueAtTime(.0001,n+d);o.start(n);o.stop(n+d)}catch(e){}}
+const tune=(arr,gap=.1)=>arr.forEach((f,i)=>setTimeout(()=>beep(f,.12),i*gap*1000));
+
+/* input */
+function toX(e){const r=cv.getBoundingClientRect();return (e.clientX-r.left)/r.width*W}
+cv.addEventListener('pointerdown',e=>{if(phase==='title'){start();return}if(phase==='play')st.tx=toX(e)-12});
+cv.addEventListener('pointermove',e=>{if(phase==='play')st.tx=toX(e)-12});
+addEventListener('keydown',e=>{keys[e.key]=1;if(phase==='title'&&(e.key===' '||e.key==='Enter'))start()});
+addEventListener('keyup',e=>{keys[e.key]=0});
+
+function start(){reset();coins=0;phase='play';tune([523,659,784,1046],.08)}
+$('coin').onclick=()=>{coins++;reset(true);phase='play';$('ovOver').classList.remove('on');beep(988,.15);setTimeout(()=>beep(1318,.2),120)};
+$('restart').onclick=()=>{$('ovOver').classList.remove('on');start()};
+$('again').onclick=()=>{$('ovWin').classList.remove('on');confetti=[];start()};
+
+function pop(txt,px,py,col){st.pops.push({txt,x:px,y:py,a:1,col})}
+
+let glitchT=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function win(){
+ /* 1. l'écran du jeu "plante" */
+ phase='bug';glitchT=0;st.items=[];st.pops=[];
+ for(let i=0;i<8;i++)setTimeout(()=>beep(80+Math.random()*900,.06,'sawtooth',.05),i*90);
+ await wait(1300);
+ /* 2. faux écran bleu */
+ const bug=$('ovBug');bug.classList.add('on');$('bugJoke').style.visibility='hidden';beep(110,.5,'square',.06);
+ for(let p=0;p<=100;p+=[7,13,21,4,30][Math.random()*5|0]){ $('bugPct').textContent='Collecte des infos d\'erreur : '+Math.min(p,99)+' %';await wait(260)}
+ $('bugPct').textContent='Collecte des infos d\'erreur : 99 %… euh…';await wait(900);
+ bug.classList.add('glitch');for(let i=0;i<6;i++)setTimeout(()=>beep(200+Math.random()*1200,.05,'sawtooth',.05),i*70);
+ await wait(500);bug.classList.remove('glitch');
+ $('bugJoke').style.visibility='visible';tune([523,659],.1);
+ await wait(1400);
+ bug.classList.add('glitch');await wait(350);bug.classList.remove('glitch','on');
+ /* 3. la vraie carte */
+ phase='win';tune([784,784,784,988,1175,1568],.12);
+ $('cTitle').textContent=CFG.titre;$('cMsg').textContent=CFG.message;$('cSig').textContent=CFG.signature;
+ $('cStats').innerHTML='';
+ [['Score',st.score],['Cadeaux',st.gifts],['Temps',Math.round(st.t)+' s'],['Pièces utilisées',coins+(coins?' (on ne dira rien)':'')]].forEach(([a,b])=>{const d=document.createElement('div');d.textContent=a+' : '+b;$('cStats').appendChild(d)});
+ confetti=[...Array(120)].map(()=>({x:Math.random()*W,y:-Math.random()*H,v:30+Math.random()*60,c:['#e63946','#ffd166','#57cc99','#3a86ff','#ff70a6'][Math.random()*5|0],r:Math.random()*6}));
+ $('ovWin').classList.add('on');const cd=document.querySelector('.card');cd.classList.remove('in');void cd.offsetWidth;cd.classList.add('in');
+}
+function over(){phase='over';tune([392,330,262,196],.15);$('overTxt').textContent=['Les brocolis ont gagné cette manche…','Les devoirs t\'ont rattrapé !','Score : '+st.score+' / '+CFG.objectif+'. Si près !'][Math.random()*3|0];$('ovOver').classList.add('on')}
+
+function update(dt){
+ for(const s of snow){s.y+=s.v*dt;if(s.y>H){s.y=-2;s.x=Math.random()*W}}
+ for(const c of confetti){c.y+=c.v*dt;c.r+=dt*5;if(c.y>H){c.y=-5;c.x=Math.random()*W}}
+ if(phase!=='play')return;
+ st.t+=dt;
+ const sp=150;
+ if(keys.ArrowLeft)st.tx=st.px-sp*dt*3;
+ if(keys.ArrowRight)st.tx=st.px+sp*dt*3;
+ st.tx=Math.max(0,Math.min(W-24,st.tx));
+ st.px+=(st.tx-st.px)*Math.min(1,dt*14);
+ if(st.turbo>0)st.turbo-=dt;
+ if(st.shake>0)st.shake-=dt;
+ st.spawn-=dt;
+ if(st.spawn<=0){const t=pick();st.items.push({t,x:Math.random()*(W-sw(t.k)),y:-20,v:55+st.t*2.2+Math.random()*35,wob:Math.random()*6});st.spawn=Math.max(.32,.9-st.t*.015)}
+ const py=H-sh('joseph')-6;
+ for(const it of st.items){
+  it.y+=it.v*dt;
+  const w=sw(it.t.k),h=sh(it.t.k);
+  if(it.y+h>py+4&&it.y<py+20&&it.x+w>st.px+2&&it.x<st.px+22){
+   it.dead=1;const t=it.t,say=t.say[Math.random()*t.say.length|0];
+   if(t.hurt){if(st.turbo>0){pop('BOUCLIER !',it.x,py-10,'#ffd166');beep(660)}else{st.lives--;st.shake=.3;pop(say,it.x,py-10,'#ff6b6b');beep(140,.2,'sawtooth',.06)}}
+   else if(t.turbo){st.turbo=6;pop(say,it.x,py-10,'#ffd166');tune([880,1175],.06)}
+   else{const p=t.pts*(st.turbo>0&&t.pts>0?2:1);st.score=Math.max(0,st.score+p);if(t.k==='gift'||t.k==='pad')st.gifts++;pop(p>0&&st.turbo>0?say+' x2':say,it.x,py-10,p<0?'#ff70a6':'#fff');beep(p<0?220:(t.k==='pad'?1046:784))}
+  } else if(it.y>H){it.dead=1;if(it.t.hurt)st.dodged++}
+ }
+ st.items=st.items.filter(i=>!i.dead);
+ for(const p of st.pops){p.y-=22*dt;p.a-=dt*.9}
+ st.pops=st.pops.filter(p=>p.a>0);
+ if(st.lives<=0)over();
+ else if(st.score>=CFG.objectif)win();
+}
+
+function txt(s,px,py,size=8,col='#fff',al='center'){x.font=size+'px "Press Start 2P",monospace';x.textAlign=al;x.fillStyle='#000';x.fillText(s,px+1,py+1);x.fillStyle=col;x.fillText(s,px,py)}
+
+function draw(){
+ x.save();
+ if(phase==='play'&&st.shake>0)x.translate((Math.random()-.5)*6,(Math.random()-.5)*6);
+ x.fillStyle='#0d0b2b';x.fillRect(-5,-5,W+10,H+10);
+ /* collines + sapins */
+ x.fillStyle='#1b1850';x.fillRect(0,H-70,W,70);
+ for(let i=0;i<6;i++){const tx=i*44+8;x.fillStyle='#14433d';x.beginPath();x.moveTo(tx,H-70);x.lineTo(tx+12,H-102);x.lineTo(tx+24,H-70);x.fill()}
+ x.fillStyle='#e8ecff';x.fillRect(0,H-8,W,8);
+ for(const s of snow){x.fillStyle='#fff';x.globalAlpha=.7;x.fillRect(s.x|0,s.y|0,s.s,s.s)}x.globalAlpha=1;
+
+ if(phase==='title'){
+  txt('JOSEPH',W/2,56,20,'#ffd166');
+  txt('ATTRAPE-CADEAUX',W/2,76,8,'#fff');
+  const rows=[['gift','+10 points'],['pad','+25 points'],['star','turbo x2 + bouclier'],['broc','-1 vie'],['hw','-1 vie'],['sock','-5 points']];
+  rows.forEach(([k,l],i)=>{spr(k,40,100+i*24);txt(l,70,112+i*24,7,'#fff','left')});
+  spr('joseph',W/2-12,H-40);
+  if((performance.now()/500|0)%2)txt('TOUCHE POUR JOUER',W/2,H-56,8,'#ffd166');
+ } else {
+  for(const it of st.items)spr(it.t.k,it.x|0,it.y|0);
+  const py=H-sh('joseph')-6;
+  if(st.turbo>0){x.fillStyle='rgba(255,209,102,.25)';x.beginPath();x.arc(st.px+12,py+14,20,0,7);x.fill()}
+  spr('joseph',st.px|0,py);
+  for(const p of st.pops){x.globalAlpha=Math.max(0,p.a);txt(p.txt,Math.min(W-60,Math.max(60,p.x+8)),p.y|0,7,p.col)}x.globalAlpha=1;
+  txt('SCORE '+st.score+'/'+CFG.objectif,6,16,8,'#fff','left');
+  for(let i=0;i<st.lives;i++)spr('heart',W-20-i*18,6);
+  x.fillStyle='#ffffff22';x.fillRect(6,22,W-12,4);x.fillStyle='#ffd166';x.fillRect(6,22,(W-12)*Math.min(1,st.score/CFG.objectif),4);
+  if(st.turbo>0)txt('TURBO '+Math.ceil(st.turbo),W/2,40,8,'#ffd166');
+ }
+ if(phase==='bug'){
+  glitchT+=1/60;
+  const img=x.getImageData(0,0,W,H);
+  for(let i=0;i<12;i++){const y=Math.random()*H|0,h=4+Math.random()*24|0,dx=(Math.random()-.5)*60|0;x.putImageData(img,dx,0,0,y,W,h)}
+  for(let i=0;i<10;i++){x.fillStyle=['#ff00ff','#00ffff','#ffd166','#00ff66','#fff'][Math.random()*5|0];x.globalAlpha=.6;x.fillRect(Math.random()*W,Math.random()*H,Math.random()*80,2+Math.random()*6)}
+  x.globalAlpha=1;
+  if(glitchT>.5)txt('ERR0R 0xC4D3AU',W/2,H/2,9,'#ff3355');
+ }
+ for(const c of confetti){x.save();x.translate(c.x,c.y);x.rotate(c.r);x.fillStyle=c.c;x.fillRect(-2,-1,4,2);x.restore()}
+ x.restore();
+}
+
+let last=performance.now();
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)}
+document.fonts?.ready.then(()=>{}).catch(()=>{});
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
