@@ -75,6 +75,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-acti
     <p class="code" id="bugCode">Code d'arrêt : TROP_DE_CADEAUX_DETECTES (0xN0E1)</p>
     <p class="code" id="bugPct">Collecte des infos d'erreur : 0 %</p>
     <p class="joke px" id="bugJoke">MAIS NON, C'ÉTAIT UNE BLAGUE !</p>
+    <button class="btn" id="bugBtn" style="visibility:hidden">Voir ma carte !</button>
    </div>
    <div class="overlay" id="ovWin">
     <div class="card">
@@ -162,13 +163,14 @@ async function win(){
  for(let i=0;i<8;i++)setTimeout(()=>beep(80+Math.random()*900,.06,'sawtooth',.05),i*90);
  await wait(1300);
  /* 2. faux écran bleu */
- const bug=$('ovBug');bug.classList.add('on');$('bugJoke').style.visibility='hidden';beep(110,.5,'square',.06);
+ const bug=$('ovBug');bug.classList.add('on');$('bugJoke').style.visibility='hidden';$('bugBtn').style.visibility='hidden';beep(110,.5,'square',.06);
  for(let p=0;p<=100;p+=[7,13,21,4,30][Math.random()*5|0]){ $('bugPct').textContent='Collecte des infos d\'erreur : '+Math.min(p,99)+' %';await wait(260)}
  $('bugPct').textContent='Collecte des infos d\'erreur : 99 %… euh…';await wait(900);
  bug.classList.add('glitch');for(let i=0;i<6;i++)setTimeout(()=>beep(200+Math.random()*1200,.05,'sawtooth',.05),i*70);
  await wait(500);bug.classList.remove('glitch');
  $('bugJoke').style.visibility='visible';tune([523,659],.1);
- await wait(1400);
+ const bb=$('bugBtn');bb.style.visibility='visible';bb.focus();
+ await new Promise(r=>bb.onclick=r);bb.style.visibility='hidden';beep(988,.1);
  bug.classList.add('glitch');await wait(350);bug.classList.remove('glitch','on');
  /* 3. la vraie carte */
  phase='win';tune([784,784,784,988,1175,1568],.12);
